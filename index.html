@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>롤 내전 티어 투표 & 5:5 밸런스 팀짜기</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192232;
+      --border: #273449;
+      --text: #e6edf7;
+      --muted: #93a4bc;
+      --accent: #3b82f6;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.success { background: var(--accent-2); border-color: var(--accent-2); color: #07130b; }
+    button.danger { background: rgba(239,68,68,0.16); border-color: var(--danger); color: #fca5a5; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    main {
+      max-width: 1120px;
+      margin: 18px auto;
+      padding: 0 16px 48px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    input, select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 14px;
+    }
+    .tier-grid {
+      display: grid;
+      gap: 8px;
+    }
+    .tier-row {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--panel-2);
+    }
+    .tier-tag {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      color: #090d16;
+    }
+    .t-S { background: #ff7f7f; }
+    .t-A { background: #ffbf7f; }
+    .t-B { background: #ffff7f; }
+    .t-C { background: #7fff7f; }
+    .t-X { background: #94a3b8; }
+    .tier-members {
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 13px;
+    }
+    .vote-list {
+      display: grid;
+      gap: 10px;
+    }
+    .vote-item {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tier-btns { display: flex; gap: 4px; }
+    .tier-btn {
+      padding: 5px 9px;
+      font-size: 12px;
+      min-width: 32px;
+    }
+    .tier-btn.sel {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+    }
+    .teams-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .team-box {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none; }
+    .pool-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="row">
+        <h1>롤 내전 티어 투표</h1>
+        <span class="badge" id="storageBadge">로컬 저장 모드</span>
+      </div>
+      <nav>
+        <button class="active" data-tab="board">실시간 티어표</button>
+        <button data-tab="vote">투표하기</button>
+        <button data-tab="teams">5:5 팀짜기</button>
+        <button data-tab="admin">멤버 관리</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. 실시간 티어표 -->
+    <section id="tab-board">
+      <div class="card row" style="justify-content: space-between;">
+        <div class="row">
+          <strong>기준 선택:</strong>
+          <button id="modeMain" class="active" onclick="setBoardMode('main')">주라인</button>
+          <button id="modeSub" onclick="setBoardMode('sub')">부라인</button>
+          <button id="modeAvg" onclick="setBoardMode('avg')">종합 평균</button>
+        </div>
+        <div class="muted" id="voteSummaryText">총 0명 투표 완료</div>
+      </div>
+
+      <div class="card">
+        <div class="tier-grid" id="tierBoard"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 10px;">전체 랭킹표</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>닉네임</th>
+                <th>주라인</th>
+                <th>부라인</th>
+                <th>주라인 평균</th>
+                <th>부라인 평균</th>
+                <th>표 수</th>
+              </tr>
+            </thead>
+            <tbody id="rankTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 투표하기 -->
+    <section id="tab-vote" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <div class="row">
+            <label for="voterNick"><strong>본인 닉네임:</strong></label>
+            <input id="voterNick" placeholder="예: 베드로 (본인 제외됨)" />
+            <button onclick="loadExistingVote()">내 기존 투표 불러오기</button>
+          </div>
+          <button class="success" onclick="submitVote()">투표 제출/수정</button>
+        </div>
+        <p class="muted" style="margin:8px 0 0;">동일 닉네임 중복 투표는 자동으로 덮어쓰기/확인되며, 본인 닉네임과 일치하는 멤버는 투표 대상에서 제외됩니다.</p>
+      </div>
+      <div class="vote-list" id="voteList"></div>
+      <div class="card" style="margin-top:14px;">
+        <strong>투표 완료 명단:</strong> <span id="voterListText" class="muted">없음</span>
+      </div>
+    </section>
+
+    <!-- 3. 5:5 팀짜기 -->
+    <section id="tab-teams" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <div>
+            <strong>참가 인원 선택 (<span id="selectedCount">0</span> / 10)</strong>
+            <div class="muted">10명을 고르면 주라인/부라인 점수 기반 밸런스 팀을 찾아줍니다.</div>
+          </div>
+          <div class="row">
+            <select id="teamWeightMode">
+              <option value="main">주라인 우선</option>
+              <option value="avg">주+부라인 종합</option>
+            </select>
+            <button class="primary" onclick="buildBalancedTeams()">밸런스 팀짜기</button>
+            <button onclick="copyTeamText()">디스코드 복사</button>
+          </div>
+        </div>
+        <div class="pool-grid" id="teamPool"></div>
+      </div>
+      <div class="teams-grid" id="teamsResult"></div>
+    </section>
+
+    <!-- 4. 멤버 관리 -->
+    <section id="tab-admin" class="hidden">
+      <div class="card" id="adminLockCard">
+        <h3 style="margin:0 0 8px;">관리자 잠금</h3>
+        <p class="muted">초기 비밀번호는 <code>1234</code>입니다.</p>
+        <div class="row">
+          <input type="password" id="adminPwInput" placeholder="비밀번호 입력" />
+          <button class="primary" onclick="unlockAdmin()">잠금 해제</button>
+        </div>
+      </div>
+
+      <div id="adminPanel" class="hidden">
+        <div class="card">
+          <h3 style="margin:0 0 10px;">멤버 추가</h3>
+          <div class="row">
+            <input id="newName" placeholder="닉네임" />
+            <select id="newMain">
+              <option>탑</option><option>정글</option><option>미드</option><option>원딜</option><option>서폿</option>
+            </select>
+            <select id="newSub">
+              <option value="없음">부라인: 없음</option>
+              <option>탑</option><option>정글</option><option>미드</option><option>원딜</option><option>서폿</option>
+            </select>
+            <button class="primary" onclick="addMember()">추가</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+            <h3 style="margin:0;">멤버 목록 & 초기화</h3>
+            <div class="row">
+              <input type="password" id="newAdminPw" placeholder="새 관리자 비번" style="width:140px;" />
+              <button onclick="changeAdminPw()">비번 변경</button>
+              <button class="danger" onclick="resetDefaultMembers()">기본 20명 재세팅</button>
+              <button class="danger" onclick="clearAllVotes()">투표 전체 삭제</button>
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>닉네임</th><th>주라인</th><th>부라인</th><th>관리</th></tr>
+            </thead>
+            <tbody id="adminMemberBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Firebase 설정을 넣으면 공유 DB 연동 가능(비워두면 브라우저 localStorage 사용)
+    const FIREBASE_CONFIG = null;
+
+    const DEFAULT_MEMBERS = [
+      { name: "곰똘이", main: "미드", sub: "탑" },
+      { name: "Jaelbreaker", main: "정글", sub: "탑" },
+      { name: "백야", main: "탑", sub: "정글" },
+      { name: "와드막타함쳐봐", main: "서폿", sub: "없음" },
+      { name: "베드로", main: "미드", sub: "원딜" },
+      { name: "EZ", main: "미드", sub: "탑" },
+      { name: "토르", main: "정글", sub: "미드" },
+      { name: "김시눅", main: "원딜", sub: "미드" },
+      { name: "고트", main: "미드", sub: "원딜" },
+      { name: "양로촨", main: "미드", sub: "서폿" },
+      { name: "루이", main: "원딜", sub: "정글" },
+      { name: "블리츠", main: "미드", sub: "탑" },
+      { name: "눈치", main: "서폿", sub: "없음" },
+      { name: "공D장", main: "탑", sub: "정글" },
+      { name: "클제", main: "서폿", sub: "탑" },
+      { name: "눈똥구리", main: "정글", sub: "탑" },
+      { name: "야옹헤", main: "탑", sub: "미드" },
+      { name: "초백", main: "원딜", sub: "탑" },
+      { name: "진뚝", main: "정글", sub: "탑" },
+      { name: "다찍먹", main: "서폿", sub: "탑" }
+    ];
+
+    const TIERS = ["S", "A", "B", "C", "X"];
+    const TIER_SCORE = { S: 5, A: 4, B: 3, C: 2, X: 1 };
+
+    const STORAGE_KEYS = {
+      members: "lol_tier_members_v1",
+      votes: "lol_tier_votes_v1",
+      adminPw: "lol_tier_admin_pw_v1"
+    };
+
+    let state = {
+      members: loadJSON(STORAGE_KEYS.members, DEFAULT_MEMBERS),
+      votes: loadJSON(STORAGE_KEYS.votes, {}), // { voterNick: { targetName: { main: 'A', sub: 'B' } } }
+      adminPw: localStorage.getItem(STORAGE_KEYS.adminPw) || "1234",
+      adminUnlocked: false,
+      boardMode: "main",
+      draftVote: {},
+      selectedPool: new Set(),
+      lastTeamText: ""
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : structuredClone(fallback);
+      } catch {
+        return structuredClone(fallback);
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.members, JSON.stringify(state.members));
+      localStorage.setItem(STORAGE_KEYS.votes, JSON.stringify(state.votes));
+      localStorage.setItem(STORAGE_KEYS.adminPw, state.adminPw);
+    }
+
+    // 탭 전환
+    document.querySelectorAll("nav button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        ["board", "vote", "teams", "admin"].forEach(t => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+        renderAll();
+      });
+    });
+
+    function setBoardMode(mode) {
+      state.boardMode = mode;
+      ["main", "sub", "avg"].forEach(m => {
+        document.getElementById("mode" + m[0].toUpperCase() + m.slice(1)).classList.toggle("active", m === mode);
+      });
+      renderBoard();
+    }
+
+    function scoreToTier(avg) {
+      if (avg >= 4.5) return "S";
+      if (avg >= 3.6) return "A";
+      if (avg >= 2.7) return "B";
+      if (avg >= 1.8) return "C";
+      return "X";
+    }
+
+    function computeStats() {
+      const voters = Object.keys(state.votes);
+      return state.members.map(m => {
+        const mainScores = [];
+        const subScores = [];
+        for (const v of voters) {
+          if (v === m.name) continue;
+          const entry = state.votes[v]?.[m.name];
+          if (!entry) continue;
+          if (entry.main && TIER_SCORE[entry.main]) mainScores.push(TIER_SCORE[entry.main]);
+          if (m.sub !== "없음" && entry.sub && TIER_SCORE[entry.sub]) subScores.push(TIER_SCORE[entry.sub]);
+        }
+        const mainAvg = mainScores.length ? mainScores.reduce((a,b)=>a+b,0)/mainScores.length : null;
+        const subAvg = subScores.length ? subScores.reduce((a,b)=>a+b,0)/subScores.length : null;
+        const combinedAvg =
+          mainAvg !== null && subAvg !== null ? (mainAvg * 0.7 + subAvg * 0.3) :
+          mainAvg !== null ? mainAvg : subAvg;
+        return {
+          ...m,
+          mainAvg,
+          subAvg,
+          combinedAvg,
+          count: mainScores.length
+        };
+      });
+    }
+
+    function renderBoard() {
+      const voters = Object.keys(state.votes);
+      document.getElementById("voteSummaryText").textContent = `총 ${voters.length}명 투표 완료`;
+      const stats = computeStats();
+
+      const buckets = { S: [], A: [], B: [], C: [], X: [] };
+      stats.forEach(s => {
+        const val =
+          state.boardMode === "main" ? s.mainAvg :
+          state.boardMode === "sub" ? s.subAvg : s.combinedAvg;
+        if (val === null || val === undefined) {
+          buckets.X.push({ ...s, displayScore: "-" });
+        } else {
+          const t = scoreToTier(val);
+          buckets[t].push({ ...s, displayScore: val.toFixed(2) });
+        }
+      });
+
+      const boardEl = document.getElementById("tierBoard");
+      boardEl.innerHTML = TIERS.map(t => `
+        <div class="tier-row">
+          <div class="tier-tag t-${t}">${t}</div>
+          <div class="tier-members">
+            ${buckets[t].length ? buckets[t].map(p =>
+              `<span class="chip"><strong>${p.name}</strong> <span class="muted">(${p.main}/${p.sub} · ${p.displayScore})</span></span>`
+            ).join("") : `<span class="muted">없음</span>`}
+          </div>
+        </div>
+      `).join("");
+
+      const tbody = document.getElementById("rankTableBody");
+      const sorted = [...stats].sort((a,b) => (b.combinedAvg ?? -1) - (a.combinedAvg ?? -1));
+      tbody.innerHTML = sorted.map(s => `
+        <tr>
+          <td><strong>${s.name}</strong></td>
+          <td>${s.main}</td>
+          <td>${s.sub}</td>
+          <td>${s.mainAvg !== null ? s.mainAvg.toFixed(2) : "-"}</td>
+          <td>${s.subAvg !== null ? s.subAvg.toFixed(2) : "-"}</td>
+          <td>${s.count}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderVote() {
+      const nick = document.getElementById("voterNick").value.trim();
+      const list = document.getElementById("voteList");
+      const targets = state.members.filter(m => m.name !== nick);
+
+      list.innerHTML = targets.map(m => {
+        const cur = state.draftVote[m.name] || {};
+        const subDisabled = m.sub === "없음";
+        return `
+          <div class="vote-item">
+            <div>
+              <strong>${m.name}</strong>
+              <span class="muted">주: ${m.main} / 부: ${m.sub}</span>
+            </div>
+            <div class="row">
+              <div>
+                <span class="muted">주라인</span>
+                <div class="tier-btns">
+                  ${TIERS.map(t => `<button class="tier-btn ${cur.main === t ? "sel" : ""}" onclick="pickVote('${m.name}','main','${t}')">${t}</button>`).join("")}
+                </div>
+              </div>
+              <div>
+                <span class="muted">부라인</span>
+                <div class="tier-btns">
+                  ${TIERS.map(t => `<button class="tier-btn ${cur.sub === t ? "sel" : ""}" ${subDisabled ? "disabled" : ""} onclick="pickVote('${m.name}','sub','${t}')">${t}</button>`).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const voters = Object.keys(state.votes);
+      document.getElementById("voterListText").textContent = voters.length ? voters.join(", ") : "없음";
+    }
+
+    document.getElementById("voterNick").addEventListener("input", renderVote);
+
+    function pickVote(target, kind, tier) {
+      state.draftVote[target] = state.draftVote[target] || {};
+      state.draftVote[target][kind] = tier;
+      renderVote();
+    }
+
+    function loadExistingVote() {
+      const nick = document.getElementById("voterNick").value.trim();
+      if (!nick) return alert("본인 닉네임을 먼저 입력해 주세요.");
+      if (!state.votes[nick]) return alert("저장된 기존 투표가 없습니다.");
+      state.draftVote = structuredClone(state.votes[nick]);
+      renderVote();
+      alert(`${nick}님의 기존 투표를 불러왔습니다.`);
+    }
+
+    function submitVote() {
+      const nick = document.getElementById("voterNick").value.trim();
+      if (!nick) return alert("본인 닉네임을 입력해 주세요.");
+      if (state.votes[nick] && !confirm(`${nick}님으로 이미 투표한 기록이 있습니다. 덮어쓸까요?`)) return;
+      state.votes[nick] = structuredClone(state.draftVote);
+      saveState();
+      alert("투표가 저장되었습니다!");
+      renderAll();
+    }
+
+    function renderTeamPool() {
+      const pool = document.getElementById("teamPool");
+      document.getElementById("selectedCount").textContent = state.selectedPool.size;
+      pool.innerHTML = state.members.map(m => {
+        const active = state.selectedPool.has(m.name);
+        return `<button class="${active ? "active" : ""}" onclick="togglePool('${m.name}')">${m.name} (${m.main})</button>`;
+      }).join("");
+    }
+
+    function togglePool(name) {
+      if (state.selectedPool.has(name)) {
+        state.selectedPool.delete(name);
+      } else {
+        if (state.selectedPool.size >= 10) return alert("최대 10명까지 선택할 수 있습니다.");
+        state.selectedPool.add(name);
+      }
+      renderTeamPool();
+    }
+
+    function buildBalancedTeams() {
+      if (state.selectedPool.size !== 10) return alert("정확히 10명을 선택해 주세요.");
+      const mode = document.getElementById("teamWeightMode").value;
+      const statsMap = new Map(computeStats().map(s => [s.name, s]));
+      const players = [...state.selectedPool].map(name => {
+        const s = statsMap.get(name);
+        const val = mode === "main" ? (s?.mainAvg ?? 3) : (s?.combinedAvg ?? 3);
+        return { name, main: s?.main || "미드", score: val };
+      });
+
+      let bestDiff = Infinity;
+      let bestA = [];
+      let bestB = [];
+
+      // 10C5 조합(252가지) 전수 탐색으로 최적 밸런스 계산
+      function dfs(idx, teamA) {
+        if (teamA.length === 5) {
+          const setA = new Set(teamA.map(p => p.name));
+          const teamB = players.filter(p => !setA.has(p.name));
+          const sumA = teamA.reduce((a,b)=>a+b.score,0);
+          const sumB = teamB.reduce((a,b)=>a+b.score,0);
+          const diff = Math.abs(sumA - sumB);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestA = teamA;
+            bestB = teamB;
+          }
+          return;
+        }
+        if (idx === players.length) return;
+        dfs(idx + 1, [...teamA, players[idx]]);
+        dfs(idx + 1, teamA);
+      }
+      dfs(0, []);
+
+      const sumA = bestA.reduce((a,b)=>a+b.score,0).toFixed(2);
+      const sumB = bestB.reduce((a,b)=>a+b.score,0).toFixed(2);
+
+      document.getElementById("teamsResult").innerHTML = `
+        <div class="team-box">
+          <h3>블루팀 (합계 ${sumA})</h3>
+          ${bestA.map(p => `<div>${p.name} · ${p.main} (${p.score.toFixed(2)})</div>`).join("")}
+        </div>
+        <div class="team-box">
+          <h3>레드팀 (합계 ${sumB})</h3>
+          ${bestB.map(p => `<div>${p.name} · ${p.main} (${p.score.toFixed(2)})</div>`).join("")}
+        </div>
+      `;
+
+      state.lastTeamText =
+        `[내전 5:5 밸런스 팀 | 점수차 ${bestDiff.toFixed(2)}]\n` +
+        `🔵 블루팀 (${sumA}): ` + bestA.map(p => `${p.name}(${p.main})`).join(", ") + "\n" +
+        `🔴 레드팀 (${sumB}): ` + bestB.map(p => `${p.name}(${p.main})`).join(", ");
+    }
+
+    function copyTeamText() {
+      if (!state.lastTeamText) return alert("먼저 밸런스 팀짜기를 실행해 주세요.");
+      navigator.clipboard?.writeText(state.lastTeamText);
+      alert("디스코드용 팀 결과가 복사되었습니다!");
+    }
+
+    function unlockAdmin() {
+      const pw = document.getElementById("adminPwInput").value;
+      if (pw !== state.adminPw) return alert("비밀번호가 일치하지 않습니다.");
+      state.adminUnlocked = true;
+      document.getElementById("adminLockCard").classList.add("hidden");
+      document.getElementById("adminPanel").classList.remove("hidden");
+      renderAdmin();
+    }
+
+    function renderAdmin() {
+      if (!state.adminUnlocked) return;
+      const tbody = document.getElementById("adminMemberBody");
+      tbody.innerHTML = state.members.map((m, i) => `
+        <tr>
+          <td>${m.name}</td>
+          <td>${m.main}</td>
+          <td>${m.sub}</td>
+          <td><button class="danger" onclick="removeMember(${i})">삭제</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function addMember() {
+      const name = document.getElementById("newName").value.trim();
+      const main = document.getElementById("newMain").value;
+      const sub = document.getElementById("newSub").value;
+      if (!name) return alert("닉네임을 입력해 주세요.");
+      if (state.members.some(m => m.name === name)) return alert("이미 있는 닉네임입니다.");
+      state.members.push({ name, main, sub });
+      document.getElementById("newName").value = "";
+      saveState();
+      renderAll();
+    }
+
+    function removeMember(i) {
+      state.members.splice(i, 1);
+      saveState();
+      renderAll();
+    }
+
+    function changeAdminPw() {
+      const next = document.getElementById("newAdminPw").value.trim();
+      if (!next) return alert("새 비밀번호를 입력해 주세요.");
+      state.adminPw = next;
+      document.getElementById("newAdminPw").value = "";
+      saveState();
+      alert("관리자 비밀번호가 변경되었습니다.");
+    }
+
+    function resetDefaultMembers() {
+      if (!confirm("기본 20명으로 재세팅할까요?")) return;
+      state.members = structuredClone(DEFAULT_MEMBERS);
+      saveState();
+      renderAll();
+    }
+
+    function clearAllVotes() {
+      if (!confirm("모든 투표 기록을 삭제할까요?")) return;
+      state.votes = {};
+      state.draftVote = {};
+      saveState();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderBoard();
+      renderVote();
+      renderTeamPool();
+      renderAdmin();
+    }
+
+    if (FIREBASE_CONFIG) {
+      document.getElementById("storageBadge").textContent = "Firebase 설정됨(코드 확장 필요)";
+    }
+    renderAll();
+  </script>
+</body>
+</html>
